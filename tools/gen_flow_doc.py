@@ -398,7 +398,7 @@ def build():
 <p class=sub>依据实际代码与数据生成（<code>tools/gen_flow_doc.py</code>）｜规范数值抓取于 2026-10-30，国内站口径（jlc.com）｜范围：需求 → 导出 Gerber + BOM + 坐标 → 封存</p>
 
 <div class="card tldr"><b>一句话</b>：Agent 负责设计与判断，<b>脚本只负责“在声明范围内独立复核”</b>，用户用编号答复过 5 道门禁，最后封存成带哈希的发布包。
-全程<b>不上传、不下单</b>；缺工艺声明、缺证据一律 <b>BLOCKED</b>，不猜、不默认通过。
+本图覆盖本地设计和封存。授权的网页预审见 <a href="../references/factory-handoff.md">平台交接</a>，正式订单由用户操作。当前阶段缺少必要工艺声明或证据时，报告 <b>BLOCKED</b> 并说明缺项。
 本文共收录 <b>{pcb_n}</b> 条 PCB 制板工艺规则、<b>{smt_n}</b> 条 SMT 设计规则（声明贴片才启用）、<b>{bc_n}</b> 条 BOM/坐标规则，每条都带官方原文片段与来源。</div>
 <nav class=toc>{toc}</nav>
 

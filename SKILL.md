@@ -1,10 +1,10 @@
 ---
 name: dvlceda-pcb-ai-workflow
-description: 嘉立创EDA专业版(LCEDA/EasyEDA Pro)的设计流程与制板规范门禁，范围从需求到导出 Gerber/BOM/坐标并封存为止：按嘉立创官方工艺（线宽线距、过孔钻孔、板厚、阻焊、丝印、板边）核对设计规则与导出文件，复核 BOM 与坐标(贴片文件)格式，运行原生 DRC，并用 G1–G5 对话确认门禁留痕后封存发布包。当用户要在嘉立创EDA 里做板、检查能否按嘉立创工艺打样、导出生产文件/制造文件(Gerber、BOM、坐标)前做检查、或核对立创选型(C编号/引脚/封装)时使用。依赖 easyeda-api 提供的 Bridge 通道；缺工艺声明或证据时阻断，不承诺自动设计合格，不下单、不上传。英文关键词：JLCEDA EasyEDA-Pro JLCPCB Gerber BOM pick-and-place DRC fabrication-rules。触发词：嘉立创EDA 立创EDA LCEDA 嘉立创制板工艺 打样 立创选型 Gerber导出 BOM坐标 导出前检查 DRC 设计规则 嘉立创DFM可制造性
+description: 用嘉立创 EDA 专业版（LCEDA/EasyEDA Pro）与用户交互做板。从需求、方案、原理图、封装、布局布线到原生 ERC/DRC、Gerber/BOM/CPL 独立复核与封存。支持射频 EVB 的阻抗、回流、盘中孔及板边接口复核，也支持嘉立创 PCB 打样与 SMT 预审交接指导。用 G1–G5 绑定版本和确认记录。授权的平台预审单独执行，正式订单由用户提交。当用户要在嘉立创 EDA 从头做板、复盘设计、验收交付或准备投板时使用。
 license: MIT
 metadata:
   compatibility: "Python>=3.8 (stdlib only). Offline checks need nothing else; drc_check/export_gerber/export_bom_cpl need JLCEDA/EasyEDA Pro >=4.1 and the easyeda-api bridge."
-  version: "0.11.0"
+  version: "0.12.0"
   status: beta
   data_site: jlc.com
   data_retrieved: "2026-10-30"
@@ -12,9 +12,9 @@ metadata:
 
 # 嘉立创EDA 设计流程 · R1
 
-**范围**：需求 → 原理图 → PCB → 导出 **Gerber + BOM + 坐标** → 封存。不含：下单、上传、CAM/DFM 外部复核、样机与 ECO。**不检查环境与配置**（用户已配好 Bridge 与 EDA 扩展）；需要通道时先加载 `easyeda-api`。
+工程流程从需求走到 G1–G5 和本地封存。用户要求打样交接或 SMT 预审时，用相应参考核对平台回执与订单状态。依赖原生 EDA 的任务先加载 `easyeda-api`，只读核对 Bridge、活动工程、文档类型及当前版本。
 
-先读 [统一流程](references/universal-workflow.md) 与 [对话确认门](references/stage-approvals.md)。退出码 0 只代表“声明范围内无阻断”，**不代表电路正确，也不代表可以生产**。
+从头做板、接力或复盘时，先读[交互做板主流程](references/project-playbook.md)，配合[统一流程](references/universal-workflow.md)和[对话确认门](references/stage-approvals.md)。用[项目记录模板](assets/project-evidence.template.md)留存决定与证据。退出码 0 表示声明范围内无阻断，放行按实际证据判断。
 
 ## v0.10.0 增强：拓扑、功能分区与实测 BBox 预审
 
@@ -26,7 +26,7 @@ v0.11.0 原理图从 `assets/schematic-project.template.json` 建立模块、接
 ## 红线（不可绕过）
 
 1. **永不调用** `placePcbOrder / placeSmtComponentsOrder / placeComponentsOrder`（会真实开订单页）。`bridge_client.py` 发送前拦截。
-2. **永不上传**文件到任何第三方；`release.py` 只在本地封存。
+2. `release.py` 仅封存本地文件。嘉立创网页试算、资料上传与 SMT 预审在[平台交接流程](references/factory-handoff.md)中另行处理，范围以用户本次授权为准。正式订单提交、签约及付款由用户操作。
 3. 已知会卡死 EDA 的接口 `getPdfFile/getSvgFile/getPngFile/getDxfFile` 默认拦截（BR-06）。
 4. 缺来源 / 缺工艺声明 / 缺证据 → **BLOCKED**，不得写 PASS 或 N/A。不猜工艺：`layers`、`copper_oz` 必须由用户声明。
 5. 不为过检查而改网络、删器件、放宽规则；放宽规则须有工艺依据并留痕。
@@ -38,6 +38,8 @@ v0.11.0 原理图从 `assets/schematic-project.template.json` 建立模块、接
 ## 阶段 → 读什么
 
 做射频评估板时，在确定接口、叠层和布局前读[射频 EVB 首板复核](references/rf-evb-review.md)。G4 用保存重开的 PCB 核对接地与馈线，G5 用待封存的 Gerber 复量实际铜形，记录仍需板厂回签和样板实测的项目。
+
+[FW2204 完整案例复盘](references/fw2204-retrospective.md)记录从方案到 R6A、嘉立创试算和 SMT 误配的实际结果。案例参数只用于复盘，其他板以当次需求、手册和工艺为准。
 
 | 阶段 | 做什么 | 读 |
 |---|---|---|

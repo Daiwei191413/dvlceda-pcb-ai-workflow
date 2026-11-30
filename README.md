@@ -2,14 +2,18 @@
 
 本地射频优化版基于[上游项目](https://github.com/jackwang988/jlceda-pcb-ai-workflow)。
 
-> 嘉立创EDA（LCEDA / EasyEDA Pro）**设计流程与制板规范门禁** skill —— 从需求到导出 Gerber / BOM / 坐标并封存。
+> 嘉立创 EDA 专业版做板 Skill，覆盖需求、设计、制造资料封存、打样和 SMT 预审交接。
 > An AI-agent skill that wraps a *design-to-fabrication-files* workflow for JLCEDA / EasyEDA Pro with JLCPCB-process gates.
 
-状态：**0.11.0 beta** · 许可：MIT（第三方引文见 [LICENSE](LICENSE)） · 离线仅依赖 **Python ≥ 3.8 标准库**
+状态：**0.12.0 beta** · 许可：MIT（第三方引文见 [LICENSE](LICENSE)） · 离线仅依赖 **Python ≥ 3.8 标准库**
 
 ---
 
 ## 中文
+
+### v0.12.0：从交互做板到工厂交接
+
+用 `$dvlceda-pcb-ai-workflow` 开始。先读[交互做板主流程](references/project-playbook.md)和[项目记录模板](assets/project-evidence.template.md)。平台准备工作读[打样和 SMT 预审交接](references/factory-handoff.md)。具体返工和证据边界见[FW2204 复盘](references/fw2204-retrospective.md)。
 
 ### v0.11.0：原理图项目规格与模块检查
 
@@ -37,7 +41,7 @@
 新增审计只读取 JSON 图元测量值，不能替代 ERC/DRC、真实非矩形板轮廓、3D 装配或制造文件检查；**当前不包含已验证的自动 Bridge 证据采集和全自动布局求解器**。继续执行原有 G1–G5 门禁，且不得默认清空已有 PCB。
 ### 它是什么
 一套给 AI 编程助手用的 skill：**AI 负责设计与判断，脚本只负责在声明范围内独立复核**，用户用编号答复通过 5 道门禁，最后封存成带哈希清单的发布包。
-全程**不上传、不下单**；缺工艺声明、缺证据一律 `BLOCKED`，不猜、不默认通过。
+本地脚本封存工程资料。网页预审以用户授权为准，正式提交订单与付款由用户操作。缺少当前阶段必需的工艺声明或证据时，将该阶段标为 `BLOCKED` 并列出缺项。
 
 ### 它能做什么 / 不能做什么
 
