@@ -4,7 +4,7 @@
 
 | 能力 | 方式 | 边界 |
 |---|---|---|
-| 工程读写 | 经 Bridge 调 `eda.*`（分批、save、回读对账） | 依赖用户已配好的通道与 EDA 版本；BETA 接口先 `typeof`；`getPdf/Svg/PngFile` 会卡死 EDA，默认拦截 |
+| 工程读写 | 经官方 CLI（见 `SKILL.md` 的入口）或旧 Bridge 调 `eda.*`（分批、save、回读对账） | 先核对通道、活动工程与 EDA 版本；BETA 接口先 `typeof`；已知卡死的 PDF/SVG/PNG API 默认拦截 |
 | 原理图 | Agent 设计并经 API 放置/连线；`sch_Drc.check` | 不提供“需求→正确电路”的自动综合；ERC 通过≠电路正确 |
 | 选型 | 对照 datasheet 核引脚/封装/关键值 | 无自动查 EOL/NRND、库存价格；**不联网验证 C 编号与器件对应** |
 | 设计规则 | 读官方预设→建网络类→写回；`rules_check.py` 离线核对规则不低于工艺 | 不做阻抗求解；检查的是**规则值**不是设计实测值 |

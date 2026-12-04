@@ -134,6 +134,41 @@
       "symptom": "调用 pcb_ManufactureData.getPdfFile / sch_ManufactureData.getSvgFile / getPngFile 后 EDA 不返回，Bridge 上 pendingRequests 一直累积，随后 EDA 窗口断开重连不上",
       "countermeasure": "本流程不使用这些接口；bridge_client 默认拦截（allow_hang=True 才放行）。其余同类探测一律先做带内部超时的单个探测，不要把多个导出接口塞进同一次 execute",
       "evidence": "2026-10-30 实测：getPdfFile/getSvgFile/getPngFile 卡死；getProjectFile 约 12s 返回 388KB epro2；getDocumentFile 约 0.3s 返回；getSchematicFile 在 PCB 页签下返回 undefined"
+    },
+    {
+      "id": "BR-07",
+      "area": "bridge",
+      "symptom": "受限执行环境（Agent 沙箱）里用 PowerShell Start-Process 间接启动 EDA GUI：命令回执成功但进程从未出现，窗口状态文件(window-state.json)也无更新，属静默拦截",
+      "countermeasure": "由脚本直接执行 exe（subprocess.Popen / shell 后台）；启动后以进程名或握手结果为证据，命令回执不算启动证据",
+      "evidence": "2026-11-30 实测：Start-Process 返回成功但零进程；改为直接执行 exe 后出现多个 lceda-pro.exe 进程并完成握手"
+    },
+    {
+      "id": "BR-08",
+      "area": "bridge",
+      "symptom": "EDA 进程已出现但 /health 的 edaConnected 仍为 false：run-api-gateway 扩展在界面完全加载后才建立 WebSocket，实测约 30–60 秒",
+      "countermeasure": "拉起 EDA 后按 ≤5 秒间隔轮询 /health，总窗口 ≥120 秒再判超时；过早判失败会误报 BLOCKED。超时≠失败，可稍后重查",
+      "evidence": "2026-11-30 实测 4.1.105：启动后约 35 秒 edaConnected 变 true"
+    },
+    {
+      "id": "EV-04",
+      "area": "version",
+      "symptom": "sys_Application.getVersion 不存在（Cannot read properties of undefined (reading 'getVersion')）",
+      "countermeasure": "读 EDA 版本用 sys_Environment.getEditorCurrentVersion(true)",
+      "evidence": "2026-11-30 实测 4.1.105"
+    },
+    {
+      "id": "EN-01",
+      "area": "environment",
+      "symptom": "嘉立创EDA 不装在标准 Program Files 位置（本机装在自定义盘符目录），按固定路径找不到主程序 exe",
+      "countermeasure": "按 Windows 注册表 Uninstall 项的 DisplayName/InstallLocation 发现安装位置，再在目录内找 lceda-pro.exe；InstallLocation 可能指向配置子目录（尾部 X），须回退父目录再找；找不到时要求用户 --exe 指定。已固化为 scripts/eda_launch.py",
+      "evidence": "2026-11-30 实测：HKLM 卸载信息返回 InstallLocation 为带尾部 X 的配置子目录，主程序 lceda-pro.exe 位于其父目录"
+    },
+    {
+      "id": "EN-02",
+      "area": "environment",
+      "symptom": "winreg 的 with winreg.OpenKey(...) 在块退出时关闭句柄；块外再 QueryValueEx 抛 OSError，被 except 吞掉后 InstallLocation 恒为空串，注册表发现静默降级到兜底路径",
+      "countermeasure": "所有键值读取放在 with 块内，或改用显式 OpenKey/CloseKey；注册表发现失败时核对返回值非空再放弃",
+      "evidence": "2026-11-30 实测：同一键 PowerShell 能读出 InstallLocation，Python 块外读为空；改为块内读取后正常"
     }
   ]
 }

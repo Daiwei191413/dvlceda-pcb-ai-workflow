@@ -1,11 +1,15 @@
 # dvlceda-pcb-ai-workflow
 
+[下载 v0.12.3 ZIP](dvlceda-pcb-ai-workflow-v0.12.3-%E5%AE%98%E6%96%B9CLI%E6%8E%A5%E5%85%A5.zip) · [固定下载入口](dvlceda-pcb-ai-workflow.zip) · [v0.12.0 历史 ZIP](dvlceda-pcb-ai-workflow-v0.12.0-%E5%AE%8C%E6%95%B4%E6%8A%80%E8%83%BD%E5%8C%85.zip)
+
+官方 CLI 接入见[连接说明](references/official-cli.md)。可用 `scripts/bridge_client.py cli-status` 只读探活，再为导出和检查脚本绑定目标会话及工程。
+
 本地射频优化版基于[上游项目](https://github.com/jackwang988/jlceda-pcb-ai-workflow)。
 
 > 嘉立创 EDA 专业版做板 Skill，覆盖需求、设计、制造资料封存、打样和 SMT 预审交接。
 > An AI-agent skill that wraps a *design-to-fabrication-files* workflow for JLCEDA / EasyEDA Pro with JLCPCB-process gates.
 
-状态：**0.12.0 beta** · 许可：MIT（第三方引文见 [LICENSE](LICENSE)） · 离线仅依赖 **Python ≥ 3.8 标准库**
+状态：**0.12.3 beta** · 许可：MIT（第三方引文见 [LICENSE](LICENSE)） · 离线仅依赖 **Python ≥ 3.8 标准库**
 
 ---
 
@@ -59,19 +63,19 @@
 |---|---|
 | Python | ≥ 3.8，**仅标准库**（无需 `pip install`） |
 | 离线部分 | 无需 EDA：`gerber_guard` `bom_cpl_guard` `rules_check` `spec_check` `workflow` `release` `spec_drift` `geometry_audit` `schematic_spec_check` |
-| 连 EDA 的部分 | `drc_check` `export_gerber` `export_bom_cpl`：需要 **嘉立创EDA 专业版 ≥ 4.1**，以及 [`easyeda-api`](https://github.com/easyeda/easyeda-api-skill) 提供的 Bridge 与 `run-api-gateway` 扩展（本 skill **不检查你的环境**，通道不通则 `BLOCKED` 并停止） |
-| 已验证版本 | EDA 4.1.93（在线端到端）；Gerber 解析在 3.2.149 与 4.1.93 导出上验证（**仅 2 层板**） |
+| 连 EDA 的部分 | `drc_check` `export_gerber` `export_bom_cpl`：可用嘉立创 EDA 专业版桌面端 ≥ 4.1.70 的[官方 CLI](references/official-cli.md)，或 [`easyeda-api`](https://github.com/easyeda/easyeda-api-skill) 的 Node Bridge 与 `run-api-gateway` 扩展 |
+| 已验证版本 | 官方 CLI 在 Windows EDA 4.1.105 上验证连接、工程回读、原生 DRC、Gerber 和 BOM/CPL 导出；旧 Bridge 在 EDA 4.1.93 上验证端到端；Gerber 解析的上述实测范围为双层板 |
 | 数据口径 | 国内站 jlc.com；数值抓取于 2026-10-30 |
 
 ### 安装到 AI Agent（全新用户）
 
-**这两个 Skill 需要分开安装：** `dvlceda-pcb-ai-workflow`（本项目，工作流/检查/门禁）以及上游 [`easyeda-api`](https://github.com/easyeda/easyeda-api-skill)（EDA API / Bridge）。只做离线 Gerber、BOM 和规则检查，不需要安装后者。
+先安装 `dvlceda-pcb-ai-workflow`（工作流、检查和门禁）。在线执行可选择内置 CLI。使用旧 Bridge 时另装上游 [`easyeda-api`](https://github.com/easyeda/easyeda-api-skill)。离线文件检查只需本 Skill。
 
 **方式 A｜交给支持本地文件操作的 Agent 安装（推荐）**
 
 复制下面的指令，安装到支持本地 Skills 的 AI 工具：
 
-> 请从本地优化包安装 `dvlceda-pcb-ai-workflow` 到当前 AI 工具的用户级 Skills 目录。检查安装后目录根部直接包含 `SKILL.md`、`scripts/`、`data/`、`references/`，不要多嵌套一层。运行 `python tools/validate_skill.py .`、`python tools/privacy_scan.py .` 和 `python -B tests/run_tests.py`，确认全部通过。要连接并操作 EDA 时，再按官方指南安装 `easyeda-api` 与 `run-api-gateway` 扩展。不要自动下单、上传制造文件或替用户确认门禁。
+> 请从本地优化包安装 `dvlceda-pcb-ai-workflow` 到当前 AI 工具的用户级 Skills 目录。检查安装后目录根部直接包含 `SKILL.md`、`scripts/`、`data/`、`references/`。运行 `python tools/validate_skill.py .`、`python tools/privacy_scan.py .` 和 `python -B tests/run_tests.py`。连接 EDA 时先跑官方 CLI 只读探活，选好目标会话和工程。旧 Bridge 按下面的备用连接方式配置。不要自动下单、上传制造文件或替用户确认门禁。
 
 **方式 B｜手工安装到 Codex（Windows PowerShell）**：解压发布包之后，在 `dvlceda-pcb-ai-workflow` 文件夹内打开 PowerShell：
 
@@ -86,14 +90,18 @@ python -B "$dest/tests/run_tests.py"
 
 最终结构应为 `$HOME/.agents/skills/dvlceda-pcb-ai-workflow/SKILL.md`，而**不是**再嵌套一个同名目录。其他支持 Agent Skills 标准的 AI 工具请改用它们各自的 Skills 路径。Codex 可通过 `/skills` 或 `$dvlceda-pcb-ai-workflow` 调用；未识别时重启会话。<https://learn.chatgpt.com/docs/build-skills>
 
-**连接嘉立创EDA（只在需要远程 API 操作时执行）**：
+**通过官方 CLI 连接嘉立创 EDA**。桌面端版本符合要求时，按[连接说明](references/official-cli.md)探活、列会话、绑定工程。Node Bridge 和扩展是旧通道的依赖。
+
+**使用旧 Bridge 连接嘉立创 EDA**
 
 1. 在与嘉立创EDA运行于**同一台电脑**的环境中安装 Node.js 22 LTS+、Python 3.8+；安装上游 `easyeda-api` Skill 后，在该目录执行 `npm install`（非本项目目录）。
 2. 按官方文档启动上游 `node scripts/bridge-server.mjs`（须保持运行或后台运行）；它只监听本机 `127.0.0.1` 的 49620–49629 端口。
 3. 在嘉立创EDA专业版安装并启用官方适配的 [`run-api-gateway` 扩展](https://jlc-ext.com/item/oshwhub/run-api-gateway)，启用允许外部交互，保持 EDA 已打开目标工程。
-4. 执行 `python scripts/bridge_client.py health`，必须确认 Bridge 在线且 `edaConnected=true`，然后才能用 `drc_check.py`、`export_gerber.py`、`export_bom_cpl.py`。**没有 Bridge 时这三项不能运行，离线脚本仍可运行。**
+4. 执行 `python scripts/bridge_client.py health`，确认旧 Bridge 在线且 `edaConnected=true`，再用 DRC 和导出脚本。
 
-如出现 Bridge 启动失败、EDA 连接断开或 API 版本不兼容，先查阅上游文档再继续；本 Skill 不会自动修改运行环境。**未在本次公开版审查中实际连接你的 EDA，因此线上自动设计与导出仍需使用者现场验证。**
+> 也可用本 skill 的一键脚本代起 Bridge、拉起本机嘉立创EDA并等待扩展握手（扩展本身仍需先人工安装）：`python scripts/eda_launch.py --start-bridge`。方法与实测坑见 `references/eda-launch.md`。
+
+遇到连接断开或 API 版本差异，先查本机 CLI 或上游 Bridge 文档。首次连接具体工程时先在副本上核对活动文档与实际回执。
 
 ### 使用场景（直接对 Agent 说）
 
@@ -141,7 +149,7 @@ python $S/scripts/release.py ./myboard --version V1.0 --gerber gerber.zip --bom 
 
 ```bash
 python -B tests/run_tests.py         # 离线，全部使用合成夹具
-python -B tests/run_tests.py --live     # 额外连 EDA 做端到端（需要 Bridge）
+python -B tests/run_tests.py --live     # 额外连 EDA 检查原生 DRC 和 Gerber（需已配置连接）
 python tools/make_fixtures.py --check   # 夹具必须与生成器逐字节一致
 python tools/privacy_scan.py .          # 扫描常见密钥、邮箱、敏感路径与内网地址
 ```
@@ -161,7 +169,7 @@ python tools/privacy_scan.py .          # 扫描常见密钥、邮箱、敏感�
 
 **Design rules**: fail-closed (missing process declaration / evidence ⇒ `BLOCKED`, never a silent pass) · every threshold lives in `data/*.json` with a source URL, retrieval date and the verbatim quote · scripts contain no hard-coded thresholds · the agent never fills in user confirmations · **never places an order, never uploads anything**.
 
-**Requirements**: Python ≥ 3.8 (stdlib only). Offline checks need nothing else. The three EDA-connected scripts need EasyEDA/JLCEDA Pro ≥ 4.1 plus the Bridge from [`easyeda-api`](https://github.com/easyeda/easyeda-api-skill).
+**Requirements:** Python ≥ 3.8 (stdlib only). Offline checks need only Python. Live checks use the bundled [desktop CLI](references/official-cli.md) from V4.1.70 or the legacy Bridge from [`easyeda-api`](https://github.com/easyeda/easyeda-api-skill).
 
 **Limits**: rule data is for the **domestic site (jlc.com)** only; verified on 2-layer boards and EDA 3.2.149/4.1.93; cannot verify that an LCSC part number matches the component, nor polarity/rotation; geometric DRC (clearance, annular ring, mask bridge…) is left to the EDA's own DRC — this skill only checks that your *rule settings* are not looser than the fab's limits. Runtime messages are Chinese (see the glossary above).
 

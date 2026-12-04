@@ -3,8 +3,8 @@ name: dvlceda-pcb-ai-workflow
 description: 用嘉立创 EDA 专业版（LCEDA/EasyEDA Pro）与用户交互做板。从需求、方案、原理图、封装、布局布线到原生 ERC/DRC、Gerber/BOM/CPL 独立复核与封存。支持射频 EVB 的阻抗、回流、盘中孔及板边接口复核，也支持嘉立创 PCB 打样与 SMT 预审交接指导。用 G1–G5 绑定版本和确认记录。授权的平台预审单独执行，正式订单由用户提交。当用户要在嘉立创 EDA 从头做板、复盘设计、验收交付或准备投板时使用。
 license: MIT
 metadata:
-  compatibility: "Python>=3.8 (stdlib only). Offline checks need nothing else; drc_check/export_gerber/export_bom_cpl need JLCEDA/EasyEDA Pro >=4.1 and the easyeda-api bridge."
-  version: "0.12.0"
+  compatibility: "Python>=3.8 (stdlib only). Live editor tasks use the bundled desktop CLI (V4.1.70+) or the easyeda-api Bridge."
+  version: "0.12.3"
   status: beta
   data_site: jlc.com
   data_retrieved: "2026-10-30"
@@ -12,7 +12,7 @@ metadata:
 
 # 嘉立创EDA 设计流程 · R1
 
-工程流程从需求走到 G1–G5 和本地封存。用户要求打样交接或 SMT 预审时，用相应参考核对平台回执与订单状态。依赖原生 EDA 的任务先加载 `easyeda-api`，只读核对 Bridge、活动工程、文档类型及当前版本。
+工程流程从需求走到 G1–G5 和本地封存。用户要求打样交接或 SMT 预审时，用相应参考核对平台回执与订单状态。使用原生 EDA 时，按本机条件选择[官方内置 CLI](references/official-cli.md)或旧 Bridge，先只读核对活动工程、文档类型及版本。CLI 要显式绑定会话和工程。使用旧 Bridge 时先加载 `easyeda-api`，需要启动或等待扩展握手时读 [eda_launch](references/eda-launch.md)。
 
 从头做板、接力或复盘时，先读[交互做板主流程](references/project-playbook.md)，配合[统一流程](references/universal-workflow.md)和[对话确认门](references/stage-approvals.md)。用[项目记录模板](assets/project-evidence.template.md)留存决定与证据。退出码 0 表示声明范围内无阻断，放行按实际证据判断。
 
@@ -39,13 +39,15 @@ v0.11.0 原理图从 `assets/schematic-project.template.json` 建立模块、接
 
 做射频评估板时，在确定接口、叠层和布局前读[射频 EVB 首板复核](references/rf-evb-review.md)。G4 用保存重开的 PCB 核对接地与馈线，G5 用待封存的 Gerber 复量实际铜形，记录仍需板厂回签和样板实测的项目。
 
-[FW2204 完整案例复盘](references/fw2204-retrospective.md)记录从方案到 R6A、嘉立创试算和 SMT 误配的实际结果。案例参数只用于复盘，其他板以当次需求、手册和工艺为准。
+[FW2204 完整案例复盘](references/fw2204-retrospective.md)记录从 R1 暂停到 R6A 封存及 SMT 预审的证据。跨会话交接、复盘或发现活动页被切换时，用[只读重建与单人接手](references/project-playbook.md#只读重建与单人接手)区分暂停现场、最终设计版与平台实际受理状态。案例的料值、孔阵和阻抗尺寸不作为下一块板的默认值。
 
 | 阶段 | 做什么 | 读 |
 |---|---|---|
+| 环境准备 | 发现/拉起本机 EDA，等待扩展握手 | [eda-launch](references/eda-launch.md) |
 | E1 A1 A2 | 工程保护、需求量化、工艺声明 | [universal-workflow](references/universal-workflow.md) |
 | S1 选型 | C 编号、引脚/封装对照 datasheet | [library-selection](references/library-selection.md) |
 | S2 S3 | 拓扑优先、功能分区、实测几何预审、ERC | [bridge-runtime](references/bridge-runtime.md)、[api-map](references/api-map.md) |
+| 打开原理图 / 更换符号或封装 / 写入异常 | 分别验收桌面前台、画布实例、逐脚连通与原生检查；库更新或 API 成功回执不能替代验收 | [bridge-runtime](references/bridge-runtime.md)、[library-selection](references/library-selection.md) |
 | P1–P4 | 机械约束、BBox、朝向、布局、布线、DRC | [pcb-rules](references/pcb-rules.md) |
 | M1 M2 | Gerber / BOM / 坐标 导出与复核 | [gerber-export](references/gerber-export.md)、[bom-cpl](references/bom-cpl.md) |
 | 终点 | 封存发布包 | [universal-workflow](references/universal-workflow.md) |
@@ -60,6 +62,8 @@ python $S/scripts/workflow.py init <工程目录> --apply            # 建 workf
 python $S/scripts/workflow.py status <工程目录>                  # 五道门禁状态(PENDING/CONFIRMED/STALE)
 python $S/scripts/workflow.py confirm <工程目录> --gate G1 --choice 1 --user-reply "<用户原话>" --bind process.json
 python $S/scripts/workflow.py plan --task list                   # 白名单任务清单
+# 官方 CLI 在线准备（探活后依连接说明绑定会话和工程）
+python $S/scripts/bridge_client.py cli-status
 # 检查
 python $S/scripts/rules_check.py --config rules.json --process process.json   # 设计规则不低于嘉立创工艺（离线）
 python $S/scripts/geometry_audit.py --input evidence.json --json-out report.json # 只读几何粗审计（离线）

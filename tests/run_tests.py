@@ -2,7 +2,7 @@
 """缺陷注入 + 单元 + 规范库完整性测试。
 
 核心原则：拿夹具包当基线，故意植入缺陷，每一种缺陷都必须被对应门禁抓到；漏报 = 不合格。
-默认离线运行；加 --live 额外测试对运行中 EDA 的 DRC 与导出（需 Bridge 在线且当前是 PCB）。
+默认离线运行；加 --live 用已配置的官方 CLI 或旧 Bridge 测试运行中 EDA 的 DRC 与导出（活动文档须为 PCB）。
 退出码：0 全部通过；1 有失败。
 
 环境变量 JLCEDA_REAL_FIXTURES=<目录>（可选）：追加“真实导出文件回归”。目录里按以下名字放你自己的文件即可，缺哪个就跳过哪个：
@@ -19,6 +19,7 @@ sys.dont_write_bytecode = True
 import tempfile
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"  # prevent test subprocesses from creating caches
 HERE = Path(__file__).resolve().parent
@@ -32,6 +33,7 @@ import rules_check as rc  # noqa: E402
 import spec_drift as sd  # noqa: E402
 import workflow as wfm  # noqa: E402
 import spec_check as sc  # noqa: E402
+import eda_launch as el  # noqa: E402
 
 FIX = HERE / "fixtures"
 BASE = FIX / "synthetic_2layer_fs45.zip"
@@ -770,6 +772,100 @@ def test_guard_and_lint():
     record("B07", "scripts/ 内无裸工艺阈值", not offenders, "; ".join(offenders[:6]))
 
 
+# ───────────────────────── eda_launch（纯函数，离线，不启动进程） ─────────────────────────
+def test_eda_launch():
+    record("EL01", "eda_launch: DisplayName 关键字匹配",
+           el.display_matches("嘉立创EDA(专业版) 4.1.105") and not el.display_matches("Python Launcher"))
+    with tempfile.TemporaryDirectory() as td:
+        d = Path(td)
+        exe = d / "lceda-pro.exe"
+        exe.write_bytes(b"x")
+        empty = d / "empty"
+        empty.mkdir()
+        record("EL02", "eda_launch: 安装目录内解析主程序 exe",
+               el.exe_in_dir(d) == exe and el.exe_in_dir(empty) is None)
+        # InstallLocation 指向配置子目录（如尾部 X）时应回退到父目录找主程序
+        sub = d / "X"
+        sub.mkdir()
+        record("EL06", "eda_launch: InstallLocation 带子目录后缀时回退父目录",
+               el.exe_from_install_location(str(sub)) == exe)
+    calls = []
+
+    def fake_poll():
+        calls.append(1)
+        return {"edaConnected": True} if len(calls) >= 3 else None
+
+    ok, h = el.wait_connected(10, 0, poll=fake_poll)
+    record("EL03", "eda_launch: 轮询至 edaConnected=true", ok and bool(h and h.get("edaConnected")))
+    ok2, _h2 = el.wait_connected(0, 0, poll=lambda: None)
+    record("EL04", "eda_launch: 超时返回失败", not ok2)
+    buf = io.StringIO()
+    try:
+        with contextlib.redirect_stdout(buf):
+            el.main(["--help"])
+        record("EL05", "eda_launch: 提供 --help", False)
+    except SystemExit as e:
+        record("EL05", "eda_launch: 提供 --help", e.code == 0)
+
+
+def test_official_cli():
+    import subprocess
+
+    source = "return '射频';"
+    env = {bc.CLI_EXE_ENV: "fake-cli", bc.CLI_SESSION_ENV: "session-id", bc.CLI_PROJECT_ENV: "project-id"}
+    with patch.dict(os.environ, env, clear=True):
+        process = subprocess.CompletedProcess([], 0, json.dumps({"ok": True, "value": "射频"}).encode(), b"")
+        with patch.object(bc.subprocess, "run", return_value=process) as run:
+            result = bc.execute(source, timeout=2)
+            args, kwargs = run.call_args
+            guarded = kwargs["input"].decode("utf-8")
+            record("CLI01", "官方 CLI 使用指定会话和 UTF-8 标准输入，检查活动工程",
+                   result == "射频" and args[0] == ["fake-cli", "invoke", "--session", "session-id",
+                   "--code-file", "-", "--timeout", "2000"] and kwargs["timeout"] == 12
+                   and 'parentProjectUuid !== "project-id"' in guarded and guarded.endswith(source))
+
+        for test_id, description, payload, expected in [
+            ("CLI02", "编辑器拒绝时不回落旧 Bridge", {"ok": False, "error": "wrong project"}, "wrong project"),
+            ("CLI03", "执行成功但业务失败仍上报", {"ok": True, "value": {"ok": False, "error": "bad export"}}, "bad export"),
+        ]:
+            failed = subprocess.CompletedProcess([], 0, json.dumps(payload).encode(), b"")
+            with patch.object(bc.subprocess, "run", return_value=failed), patch.object(bc, "discover") as legacy:
+                try:
+                    bc.execute(source)
+                except bc.BridgeError as exc:
+                    record(test_id, description, expected in str(exc) and not legacy.called)
+                else:
+                    record(test_id, description, False)
+
+        with patch.object(bc.subprocess, "run", side_effect=subprocess.TimeoutExpired([], 2)), patch.object(bc, "discover") as legacy:
+            try:
+                bc.execute(source)
+            except bc.BridgeError as exc:
+                record("CLI04", "超时提示只读对账且不回落旧 Bridge", "只读对账" in str(exc) and not legacy.called)
+            else:
+                record("CLI04", "超时提示只读对账且不回落旧 Bridge", False)
+
+        with patch.object(bc, "cli_command") as invoke:
+            for test_id, options, expected in [
+                ("CLI05", {"port": 49620}, "不能在同一次请求"),
+                ("CLI06", {}, bc.CLI_PROJECT_ENV),
+            ]:
+                if not options:
+                    del os.environ[bc.CLI_PROJECT_ENV]
+                try:
+                    bc.execute(source, **options)
+                except bc.BridgeError as exc:
+                    record(test_id, "混用通道或缺少工程绑定时拒绝执行", expected in str(exc) and not invoke.called)
+                else:
+                    record(test_id, "混用通道或缺少工程绑定时拒绝执行", False)
+
+    payload = io.BytesIO(b'{"success": true, "result": 123}')
+    with patch.dict(os.environ, {}, clear=True), patch.object(bc.urllib.request, "urlopen", return_value=payload) as request:
+        result = bc.execute(source, window_id="old-window", port=49620)
+        body = json.loads(request.call_args.args[0].data)
+        record("CLI07", "未绑定 CLI 会话时保留旧 Bridge 调用", result == 123 and body == {"code": source, "windowId": "old-window"})
+
+
 # ───────────────────────── 在线(可选) ─────────────────────────
 def test_live():
     import drc_check as dc
@@ -794,7 +890,7 @@ def main():
         sys.stdout.reconfigure(encoding="utf-8")
     except Exception:
         pass
-    test_gerber(); test_bomcpl(); test_spec(); test_rules_check(); test_workflow_release_drift(); test_privacy_and_fixtures(); test_real_fixtures(); test_skill_spec(); test_guard_and_lint()
+    test_gerber(); test_bomcpl(); test_spec(); test_rules_check(); test_workflow_release_drift(); test_privacy_and_fixtures(); test_real_fixtures(); test_skill_spec(); test_guard_and_lint(); test_eda_launch(); test_official_cli()
     if "--live" in sys.argv:
         test_live()
     fails = [r for r in RESULTS if not r[2]]
