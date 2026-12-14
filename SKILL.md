@@ -1,20 +1,24 @@
 ---
 name: dvlceda-pcb-ai-workflow
-description: 用嘉立创 EDA 专业版（LCEDA/EasyEDA Pro）与用户交互做板。从需求、方案、原理图、封装、布局布线到原生 ERC/DRC、Gerber/BOM/CPL 独立复核与封存。支持射频 EVB 的阻抗、回流、盘中孔及板边接口复核，也支持嘉立创 PCB 打样与 SMT 预审交接指导。用 G1–G5 绑定版本和确认记录。授权的平台预审单独执行，正式订单由用户提交。当用户要在嘉立创 EDA 从头做板、复盘设计、验收交付或准备投板时使用。
+description: 用嘉立创 EDA 专业版（LCEDA/EasyEDA Pro）与用户交互做板。从需求、方案、原理图、封装、布局布线到原生 ERC/DRC、Gerber/BOM/CPL 独立复核与封存。支持射频 EVB 的阻抗、回流、盘中孔及板边接口复核，也支持嘉立创 PCB 打样与 SMT 预审交接指导。用 G1–G5 绑定版本和确认记录。授权的平台预审单独执行，正式订单由用户提交。支持在同版 PCB 上设计和复核外壳、底座盲槽与装配。当用户要在嘉立创 EDA 做板、开展整机结构评审、验收交付或准备投板时使用。
 license: MIT
 metadata:
-  compatibility: "Python>=3.8 (stdlib only). Live editor tasks use the bundled desktop CLI (V4.1.70+) or the easyeda-api Bridge."
-  version: "0.12.3"
+  compatibility: "Python>=3.8 for PCB checks; enclosure helpers require Python>=3.9. Stdlib only. Live editor tasks use the bundled desktop CLI (V4.1.70+) or the easyeda-api Bridge."
+  version: "1.0.1"
   status: beta
   data_site: jlc.com
   data_retrieved: "2026-10-30"
 ---
 
-# 嘉立创EDA 设计流程 · R1
+# 嘉立创 EDA PCB 与结构设计工作流
 
 工程流程从需求走到 G1–G5 和本地封存。用户要求打样交接或 SMT 预审时，用相应参考核对平台回执与订单状态。使用原生 EDA 时，按本机条件选择[官方内置 CLI](references/official-cli.md)或旧 Bridge，先只读核对活动工程、文档类型及版本。CLI 要显式绑定会话和工程。使用旧 Bridge 时先加载 `easyeda-api`，需要启动或等待扩展握手时读 [eda_launch](references/eda-launch.md)。
 
 从头做板、接力或复盘时，先读[交互做板主流程](references/project-playbook.md)，配合[统一流程](references/universal-workflow.md)和[对话确认门](references/stage-approvals.md)。用[项目记录模板](assets/project-evidence.template.md)留存决定与证据。退出码 0 表示声明范围内无阻断，放行按实际证据判断。
+
+## PCB 与结构联动
+
+用户要设计外壳、底座或上罩，或核查接口、安装孔、限高、开槽与装配配合时，读[PCB 到外壳结构流程](enclosure/workflow.md)。先绑定一份保存过的 PCB 版本及坐标基准，再在副本上核对可编辑外壳、槽深与剩底、插拔路径和三维配合。结构影响板框、安装孔、接口、铜避空或层叠时，重新核对受影响的 PCB 及制造资料。只做 PCB 时走原 G1–G5 流程。
 
 ## v0.10.0 增强：拓扑、功能分区与实测 BBox 预审
 

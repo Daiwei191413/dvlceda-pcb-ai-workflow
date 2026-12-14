@@ -1,0 +1,7 @@
+ref,pin,net
+X4,1,SIG
+X4,2,GND
+C3,1,SIG
+C3,2,BIAS
+K2,1,GND
+K2,2,GND

@@ -1,19 +1,25 @@
 # dvlceda-pcb-ai-workflow
 
-[下载 v0.12.3 ZIP](dvlceda-pcb-ai-workflow-v0.12.3-%E5%AE%98%E6%96%B9CLI%E6%8E%A5%E5%85%A5.zip) · [固定下载入口](dvlceda-pcb-ai-workflow.zip) · [v0.12.0 历史 ZIP](dvlceda-pcb-ai-workflow-v0.12.0-%E5%AE%8C%E6%95%B4%E6%8A%80%E8%83%BD%E5%8C%85.zip)
+[下载 V1.0.1 ZIP](https://raw.githubusercontent.com/Daiwei191413/dvlceda-pcb-ai-workflow/main/dvlceda-pcb-ai-workflow-V1.0.1.zip) · [固定下载入口](https://raw.githubusercontent.com/Daiwei191413/dvlceda-pcb-ai-workflow/main/dvlceda-pcb-ai-workflow.zip) · [v0.12.3 历史 ZIP](https://github.com/Daiwei191413/dvlceda-pcb-ai-workflow/blob/main/dvlceda-pcb-ai-workflow-v0.12.3-%E5%AE%98%E6%96%B9CLI%E6%8E%A5%E5%85%A5.zip) · [v0.12.0 历史 ZIP](https://github.com/Daiwei191413/dvlceda-pcb-ai-workflow/blob/main/dvlceda-pcb-ai-workflow-v0.12.0-%E5%AE%8C%E6%95%B4%E6%8A%80%E8%83%BD%E5%8C%85.zip)
 
 官方 CLI 接入见[连接说明](references/official-cli.md)。可用 `scripts/bridge_client.py cli-status` 只读探活，再为导出和检查脚本绑定目标会话及工程。
 
 本地射频优化版基于[上游项目](https://github.com/jackwang988/jlceda-pcb-ai-workflow)。
 
-> 嘉立创 EDA 专业版做板 Skill，覆盖需求、设计、制造资料封存、打样和 SMT 预审交接。
+> 嘉立创 EDA 专业版做板 Skill，覆盖需求、PCB 设计、外壳结构与装配复核、制造资料封存、打样和 SMT 预审交接。
 > An AI-agent skill that wraps a *design-to-fabrication-files* workflow for JLCEDA / EasyEDA Pro with JLCPCB-process gates.
 
-状态：**0.12.3 beta** · 许可：MIT（第三方引文见 [LICENSE](LICENSE)） · 离线仅依赖 **Python ≥ 3.8 标准库**
+状态：**1.0.1 beta** · 许可：MIT（第三方引文见 [LICENSE](LICENSE)） · PCB 检查需 **Python ≥ 3.8**，结构辅助脚本需 **Python ≥ 3.9**，均只用标准库
 
 ---
 
 ## 中文
+
+### V1.0.1 PCB 到外壳结构设计
+
+从[结构流程入口](enclosure/workflow.md)选择板框与安装基准、上下壳与底座盲槽、接口开口和三维装配复核。工具支持按同一版 PCB 核对脚网，生成限定几何条件下的离线挖槽候选，以及从毫米制三角化 OBJ 取样核对槽深和剩底。复杂结构用当前客户端或合适的 CAD 进行验证。
+
+原有 PCB 流程继续使用 G1–G5。结构辅助脚本需要 Python 3.9 及以上版本，均只用标准库。离线正反例通过仅说明脚本在所测输入上的结果。嘉立创原生外壳应在授权副本上保存重开并核对，实物装配另行验收。
 
 ### v0.12.0：从交互做板到工厂交接
 

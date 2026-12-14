@@ -1,0 +1,2 @@
+ref,pin,source_net,pad,mode,reason
+K2,2,GND,1,pad,合成夹片的第二个地脚与第一个脚共用一块铜盘
